@@ -1,108 +1,99 @@
 'use strict';
-(function current(){
-  const canvas = document.getElementById('wave');
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-  const field = canvas.parentElement;
-  const button = document.querySelector('.motion');
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let w,h,frame,t=0,last=0,visible=true,paused=reduced.matches;
-  let xTilt=0,yTilt=0,tx=0,ty=0;
-  const {sin,cos,PI,exp} = Math;
-  // Render a folded surface in strips. Both the threads and light pulses follow the same surface.
-  function height(x,z) {
-    const a = x + .095*z + .014*sin(t*.47+z*2) + xTilt*.018;
-    const curl = sin(a*10.45 - 1.56 + .19*sin(t*.45) + z*.55);
-    const secondary = cos(x*6.3 + z*3.1 - .48*t);
-    const swell = exp(-Math.pow((x-.72)/.34,2));
-    return h*(.54 + (.11+.122*swell)*curl + .05*secondary + .15*z
-        + .044*cos(a*17+z*1.1-t*.31) + yTilt*.038);
+(function signal(){
+  const svg=document.getElementById('pulse'),toggle=document.querySelector('.motion');
+  const prefers=window.matchMedia('(prefers-reduced-motion: reduce)');
+  let paused=prefers.matches,visible=true;
+  // Keep the layer stack square as the space between the ports changes.
+  const color=['#38e1ff','#8eaeff','#a78bfa','#6e9bff','#38e1ff','#ff833d'];
+  const glow=`<defs>
+    <linearGradient id="current"><stop stop-color="#6e9bff"/><stop offset=".47" stop-color="#38e1ff"/><stop offset="1" stop-color="#ffffff"/></linearGradient>
+    <linearGradient id="top" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#9ef5ff"/><stop offset=".38" stop-color="#2b72ff"/><stop offset="1" stop-color="#122cab"/></linearGradient>
+    <linearGradient id="middle" x2="1" y2=".4"><stop stop-color="#4c90ff"/><stop offset=".6" stop-color="#2747d6"/><stop offset="1" stop-color="#36d7ff"/></linearGradient>
+    <linearGradient id="lower"><stop stop-color="#152570"/><stop offset=".5" stop-color="#2043e0"/><stop offset="1" stop-color="#11216b"/></linearGradient>
+    <linearGradient id="side"><stop stop-color="#3861ff"/><stop offset=".49" stop-color="#1934a5"/><stop offset=".51" stop-color="#0a257e"/><stop offset="1" stop-color="#2a55da"/></linearGradient>
+    <radialGradient id="aura"><stop stop-color="#2c89ff" stop-opacity=".75"/><stop offset="1" stop-color="#2b59ff" stop-opacity="0"/></radialGradient>
+  </defs>`;
+  function light(path,tone,delay,duration){
+    const travel=`<animateMotion path="${path}" dur="${duration}s" begin="${delay}s" repeatCount="indefinite" calcMode="paced"/>`;
+    return `<g>${travel}<circle r="9" fill="${tone}" opacity=".10"/><circle r="5" fill="${tone}" opacity=".38"/><circle r="2.4" fill="#fff"/></g>`;
   }
-  function paint(){
-    ctx.clearRect(0,0,w,h);
-    xTilt+=(tx-xTilt)*.06;
-    yTilt+=(ty-yTilt)*.06;
-    const grad=ctx.createLinearGradient(0,0,w,h*.08);
-    grad.addColorStop(0,'#277ecc');grad.addColorStop(.31,'#32cbe3');
-    grad.addColorStop(.56,'#46ffde');grad.addColorStop(.77,'#52ddea');
-    grad.addColorStop(1,'#467aff');
-    const aura=ctx.createRadialGradient(w*.68,h*.48,0,w*.68,h*.48,w*.36);
-    aura.addColorStop(0,'rgba(0,193,212,.105)');aura.addColorStop(1,'rgba(0,100,180,0)');
-    ctx.fillStyle=aura;ctx.fillRect(0,0,w,h);
-    ctx.globalCompositeOperation='lighter';
-    const cols=Math.max(100,Math.floor(w/5.8)),rows=w<650?55:84;
-    ctx.strokeStyle=grad;ctx.fillStyle=grad;
-    // Background sampling grid and isolated points.
-    for(let i=0;i<420;i++){
-      const x=(sin(i*32.93+1)*.5+.5)*.84+.16;
-      const y=(i*.61803399)%1;
-      ctx.globalAlpha=(.09+.07*sin(i*2.1+t))*sin(y*PI);
-      ctx.fillRect(w*x,h*y,1.65,1.65);
+  function draw(){
+    const size=svg.getBoundingClientRect();
+    if(!size.width||!size.height)return;
+    const w=198*size.width/size.height,c=w/2,scale=Math.min(1.08,w/475),offset=scale*67;
+    svg.setAttribute('viewBox',`0 0 ${w} 198`);
+    let out=glow+`<ellipse cx="${c}" cy="99" rx="${Math.min(c,221)}" ry="99" fill="url(#aura)"/>`;
+    // Each branch connects an actual technology or business outcome to the center.
+    for(let i=0;i<6;i++){
+      const right=i>=3,d=right?-1:1,start=right?w:0,line=i%3-1,y=99+line*68;
+      const x=u=>start+d*u*(c-offset);
+      const a=c-offset;
+      const id='wire-'+i;
+      const path=line?`M${start},${y} H${x(.31)} C${x(.55)},${y} ${x(.52)},${99+line*13*scale} ${x(.8)},${99+line*13*scale} L${x(1.16)},${99+line*13*scale}`:
+        `M${start} 99 H${x(.15)} q${a*d*.017} 0 ${a*d*.024} ${-3*scale}t${a*d*.05} 0Q${x(.24)} 99 ${x(.255)} 99H${x(.33)} L${x(.365)} ${99+6*scale} ${x(.396)} ${99-34*scale} ${x(.428)} ${99+26*scale} ${x(.46)} 99 H${x(.5)} C${x(.55)} 99 ${x(.54)} ${99-8*scale} ${x(.59)} ${99-8*scale} S${x(.64)} 99 ${x(.67)} 99 H${x(1.1)}`;
+      const signal=right?`M${x(1.12)} ${99+line*13*scale} H${x(.8)} C${x(.52)},${99+line*13*scale} ${x(.55)},${y} ${x(.31)},${y} H${start}`:path;
+      const hue=color[i];
+      out+=`<g class="wire" id="${id}" stroke="${hue}" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="${path}" opacity=".12" stroke-width="8"/><path d="${path}" opacity=".25" stroke-width="4"/>
+      <path d="${path}" stroke-width="${line?1.25:1.65}" opacity="${line?.83:1}"/>
+      <path d="${path}" stroke="#fff" stroke-width="1.5" stroke-dasharray="26 250" class="dash ${right?'reverse':''}" opacity=".8"/>
+      <circle cx="${start+d*3.5}" cy="${y}" r="3.2" fill="#0b1430" stroke-width="1.8"/>
+      </g>`;
+      if(right&&!line)out+=light(path,hue,-.5,2.8);
+      else out+=light(signal,hue,[-.6,-1.6,-2.3,-1,0,-.2][i],2.85);
+      if(line&&w>510)out+=`<g fill="${hue}" opacity=".8"><circle r="2" cx="${x(.66)}" cy="${99+line*68}"/><circle r="1.3" cx="${x(.87)}" cy="${99+line*50}"/><path d="M${x(.88)-3} ${99+line*73}h6m-3 -3v6" stroke="${hue}"/></g>`;
     }
-    for(let i=0;i<rows;i++){
-      const v=i/(rows-1),z=2*v-1;
-      const alpha=.35+.65*Math.pow(sin(v*PI),.6);
-      const line=i%9===0;
-      ctx.lineWidth=line?.8:.5;
-      ctx.beginPath();
-      for(let j=0;j<=cols;j++){
-        const u=j/cols;
-        ctx.lineTo(u*w,height(u,z));
-      }
-      ctx.globalAlpha=(line?.31:.115)*alpha;ctx.stroke();
-      ctx.globalAlpha=(.52+.28*cos(v*8-t*.4))*alpha;
-      const stride=i%3===0?1:2;
-      for(let j=0;j<=cols;j+=stride){
-        const x=(j+(i%2)*.62+t*1.35%2)/cols;
-        const size=(.85+v*.86)*(.92+.25*sin(x*29+z*4-t));
-        ctx.fillRect(x*w,height(x,z),size,size);
-      }
-    }
-    // Bright, independently moving paths pick up the light at the front edge.
-    for(let i=0;i<9;i++){
-      const z=.8*sin(i*1.74+t*.22);
-      ctx.beginPath();
-      for(let j=0;j<=cols;j++)ctx.lineTo(j*w/cols,height(j/cols,z));
-      ctx.strokeStyle=grad;ctx.lineWidth=i%3===0?1.25:.66;ctx.globalAlpha=.33;ctx.stroke();
-      let x=((i*.38196+.033*t)%1.06)-.03,y=height(x,z);
-      ctx.globalAlpha=.94;
-      const glow=ctx.createRadialGradient(x*w,y,0,x*w,y,14);
-      glow.addColorStop(0,'#cff');glow.addColorStop(.22,'#4ff9');glow.addColorStop(1,'#15f1d300');
-      ctx.fillStyle=glow;ctx.fillRect(x*w-14,y-14,28,28);
-      ctx.fillStyle='#dbffff';ctx.beginPath();ctx.arc(x*w,y,2.2,0,2*PI);ctx.fill();
-    }
-    ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+    const face="M-67 -3 -5 -34 Q0 -36 5 -34 L67 -3 Q72 0 67 3 L5 34 Q0 36 -5 34 L-67 3 Q-72 0 -67 -3Z";
+    const side="M-69 0V8 Q-69 10 -65 12 L-4 42 Q0 44 4 42 L65 12 Q69 10 69 8 V0Z";
+    const layer=(dy,name,edge,logo='')=>`<g transform="translate(0,${dy})"><g class="slab ${name}">
+      <path d="${side}" fill="url(#side)" stroke="${edge}" stroke-width=".95"/>
+      <path d="${face}" stroke="${edge}" stroke-width="1.5" fill="url(#${name})"/>
+      <path d="${face}" transform="scale(.875)" stroke="#d6fdff" stroke-opacity=".48" fill="none" stroke-width=".8"/>
+      ${logo}<path d="m-46 18 24 12" stroke="${edge}" opacity=".45"/>
+      <circle cx="55" cy="11.5" r="1.5" fill="#fff"/><circle cx="49" cy="14.5" r="1.5" fill="${edge}"/>
+    </g></g>`;
+    const logo=`<g stroke="white" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M-31 0H-17L-10-8 -1 12 9-14 16 0H30"/></g>`;
+    out+=`<g transform="translate(${c} 99) scale(${scale})">
+      <g stroke="#6e9bff" fill="none" opacity=".6"><circle r="86" stroke-dasharray="1 4.5"/><circle r="78" opacity=".4"/>
+      <g class="orbit" stroke="#38e1ff" stroke-width="2"><circle r="86" stroke-dasharray="18 252"/><circle cx="86" r="2.5" fill="#fff"/></g></g>
+      ${layer(23,'lower','#6e9bff')}${layer(-3,'middle','#38e1ff')}${layer(-29,'top','#b3f9ff',logo)}
+    </g>`;
+    svg.innerHTML=out;
+    playState();
   }
-  function loop(now) {
-    if (now-last>=1000/30){
-      t+=Math.min(.06,(now-last)*.001);last=now;paint();
-    }
-    frame=requestAnimationFrame(loop);
+  function playState(){
+    const stop=paused||!visible;
+    if(stop)svg.pauseAnimations();else svg.unpauseAnimations();
+    document.documentElement.classList.toggle('motion-off',paused);
+    svg.classList.toggle('stopped',stop);
+    const name=paused?'Play animation':'Pause animation';
+    toggle.title=name;toggle.setAttribute('aria-label',name);
+    toggle.classList.toggle('paused',paused);
+    toggle.querySelector('em').textContent=paused?'Play motion':'Pause motion';
   }
-  function sync(){
-    cancelAnimationFrame(frame);
-    button.hidden=false;
-    button.classList.toggle('paused',paused);
-    button.title=paused?'Play animation':'Pause animation';
-    button.setAttribute('aria-label',button.title);
-    if(!paused && visible && !document.hidden){last=performance.now();frame=requestAnimationFrame(loop)}
-  }
-  function fit(){
-    w=field.clientWidth;h=field.clientHeight;
-    const ratio=Math.min(devicePixelRatio||1,2);
-    canvas.width=w*ratio;canvas.height=h*ratio;ctx.setTransform(ratio,0,0,ratio,0,0);
-    if(w&&h)paint();
-  }
-  field.addEventListener('pointermove',event=>{
-    if(paused||event.pointerType==='touch')return;
-    const r=field.getBoundingClientRect();
-    tx=(event.clientX-r.x)/w-.5;ty=(event.clientY-r.y)/h-.5;
+  const footer=document.getElementById('trace');
+  footer.innerHTML=`<svg width="100%" height="38"><defs><pattern id="beats" width="176" height="38" patternUnits="userSpaceOnUse"><path d="M0 19H43q4 0 6-2t7 0t6 2h13l4 3 5-18 5 30 4-15h8c8 0 7-5 15-5s7 5 17 5h43" stroke="#6e9bff" stroke-width="1.6" stroke-linejoin="round" fill="none"/></pattern></defs><rect width="100%" height="38" fill="url(#beats)"/></svg>`;
+  toggle.hidden=false;
+  toggle.onclick=()=>{paused=!paused;playState()};
+  prefers.addEventListener('change',event=>{paused=event.matches;playState()});
+  const ports=[...document.querySelectorAll('.port')];
+  ports.forEach((port,i)=>{
+    for(const event of ['mouseenter','focus','mouseleave','blur'])port.addEventListener(event,()=>{
+      const wire=document.getElementById('wire-'+i);
+      if(wire)wire.classList.toggle('hot',event==='mouseenter'||event==='focus');
+    });
   });
-  field.addEventListener('pointerleave',()=>{tx=ty=0});
-  button.addEventListener('click',()=>{paused=!paused;sync()});
-  reduced.addEventListener('change',()=>{paused=reduced.matches;sync()});
-  new ResizeObserver(fit).observe(field);
-  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()}).observe(field);
-  document.addEventListener('visibilitychange',sync);
-  fit();sync();
+  draw();
+  new ResizeObserver(draw).observe(svg);
+  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;playState()}).observe(svg);
+  const vals=[...document.querySelectorAll('[data-count]')];
+  if(!paused){
+    const t0=performance.now();
+    function count(t){
+      const k=paused?1:Math.min(1,Math.max(0,(t-t0)/900));
+      vals.forEach(el=>el.textContent=Math.round(Number(el.dataset.count)*(1-(1-k)**4)));
+      if(k<1)requestAnimationFrame(count);
+    }
+    requestAnimationFrame(count);
+  }
 })();

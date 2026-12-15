@@ -5,6 +5,8 @@
   const money = n=>n.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
   const digits = n=>n.toLocaleString('en-US');
   const org='https://github.com/paigejusti-stack/';
+  let previewIndex=0;
+  const notes=[["Compare visit volume, access and outstanding balances across three clinics.","Look beyond the average wait to see how many patients cross the 30-minute threshold.","Compare visit volume with revenue by payer to see where the two diverge.","Identify the clinics with the most money tied up in aging accident claims.","Trace MRI orders to the clinic providing the service or referring it elsewhere.","Inspect an individual visit to see what contributed to the access metrics.","Review individual claim balances and the time they have been outstanding.","Connect the report findings to operational decisions and follow-up questions."],["See how many inquiries became jobs and how much those jobs generated.","Compare revenue across nine services and identify the largest contributors.","Explore the geographic distribution of service demand.","Follow inquiries through the pipeline and compare conversion by channel.","Review operating patterns and the assumptions behind the forecast."]];
   const reports=[
     {
       id:'orthoma',title:'Orthoma',stack:'Azure SQL · 83 DAX measures',
@@ -65,9 +67,9 @@
           <text x="${x(j)}" y="${y(row[k])+offset}" text-anchor="middle" fill="${color}">${row[k].toFixed(1)}%</text>`).join('')}`;
       return `<div class="trend" role="group" aria-label="Compare lead conversion by year">
         <svg viewBox="0 0 430 180" aria-hidden="true">
-          ${[50,60,70,80,90].map(p=>`<path d="M10 ${y(p)}H420" stroke="#dbe5ed" stroke-dasharray="4 4"/>`).join('')}
-          ${selected?`<rect x="${x(selected-1)-42}" width="84" height="178" rx="8" fill="#3462c4" opacity=".065"/>`:''}
-          ${series(1,'#00766c',-12)}${series(2,'#345eb7',22)}
+          ${[50,60,70,80,90].map(p=>`<path d="M10 ${y(p)}H420" stroke="#435688" stroke-dasharray="4 4"/>`).join('')}
+          ${selected?`<rect x="${x(selected-1)-42}" width="84" height="178" rx="8" fill="#3462c4" opacity=".32"/>`:''}
+          ${series(1,'#38e1ff',-12)}${series(2,'#ff964f',22)}
         </svg>
         ${years.map(([year,phone,form],j)=>`<button aria-label="${year}, phone ${phone}%, online ${form}%" aria-pressed="${selected===j+1}" data-row="${j+1}"><span>${j===2?'Jan–Apr 2026':year}</span></button>`).join('')}
       </div>`;
@@ -104,12 +106,11 @@
           '<strong>27,865 open claims</strong> · Site totals are rounded. The 90+ day share varies by just 0.2 percentage points.',i-1);
       });
     }else if(view===1){
-      describe('Is the wait a few extreme cases?','The median wait to see a provider is 41 minutes. Changing the threshold shows how much of the issue sits between 30 and 60 minutes.');
+      describe('Are a few long waits skewing the average?','The median wait to see a provider is 41 minutes. Changing the threshold shows how much of the issue sits between 30 and 60 minutes.');
       choice('Wait threshold',['Over 30 minutes','Over 60 minutes'],i=>{
         const share=i?9:96.8;
-        chart.innerHTML=`<h4>Eligible visits · all clinics</h4><strong class="big">${share.toFixed(1)}%</strong><p class="sub">waited more than ${i?60:30} minutes</p>
-        <div class="stack" aria-hidden="true"><span style="--size:${share}%;--color:#047f79"></span></div>
-        <div class="legend"><span style="--color:#047f79">Above threshold</span><span style="--color:#dce6f0">${(100-share).toFixed(1)}% within</span></div>
+        chart.innerHTML=`<h4>Eligible visits · all clinics</h4><div class="donut"><svg viewBox="0 0 110 110" aria-hidden="true"><circle cx="55" cy="55" r="46"/><circle class="measure" cx="55" cy="55" r="46" pathLength="100" stroke-dasharray="${share} 100"/></svg><div><strong class="big">${share.toFixed(1)}%</strong><p class="sub">waited more than ${i?60:30} minutes</p></div></div>
+        <div class="legend"><span style="--color:#38e1ff">Above threshold</span><span style="--color:#405381">${(100-share).toFixed(1)}% within</span></div>
         <p class="chart-note"><strong>87.8% of eligible visits</strong> took over 30 and up to 60 minutes. I’d investigate rooming and scheduling first.</p>`;
       });
     }else{
@@ -128,7 +129,7 @@
         const [period,manual,web]=periods[i],gap=(manual-web).toFixed(1);
         describe('Which leads become jobs?',`The conversion rate for phone and manual requests was ${gap} percentage points higher than for web requests. I’d compare response times and missing form details to investigate the gap.`);
         chart.innerHTML=`<h4>Lead conversion · ${period}</h4>
-          <div class="legend"><span style="--color:#00766c">Phone / manual <b>${manual.toFixed(1)}%</b></span><span style="--color:#345eb7">Online <b>${web.toFixed(1)}%</b></span></div>
+          <div class="legend"><span style="--color:#38e1ff">Phone / manual <b>${manual.toFixed(1)}%</b></span><span style="--color:#ff964f">Online <b>${web.toFixed(1)}%</b></span></div>
           ${trend(i)}
           <p class="chart-note">${i?'The sample ends in April 2026. The other periods include all twelve months.':
             '<strong>2,436 of 3,200 leads converted.</strong> The gap uses unrounded rates. Select a year to compare channels.'}</p>`;
@@ -142,7 +143,7 @@
       });
     }else{
       describe('What if more open leads converted?','346 requests are still unresolved. Change the assumed conversion rate to estimate gross job value at the sample’s $251.05 average completed ticket.');
-      chart.innerHTML=`<h4>Gross scenario value</h4><strong class="big"></strong><p class="sub"></p><div class="stack" aria-hidden="true"><span style="--color:#087f75"></span></div><p class="chart-note">Assumes each converted lead becomes a completed job. Excludes costs and capacity limits. This scenario is illustrative and does not predict revenue.</p>`;
+      chart.innerHTML=`<h4>Gross scenario value</h4><strong class="big"></strong><p class="sub"></p><div class="stack" aria-hidden="true"><span style="--color:#38e1ff"></span></div><p class="chart-note">Assumes each converted lead becomes a completed job. Excludes costs and capacity limits. This scenario is illustrative and does not predict revenue.</p>`;
       slider('Assumed conversion',0,100,1,25,'%',rate=>{
         const count=Math.round(346*rate/100);
         $('.chart .big').textContent=money(count*251.05);
@@ -176,6 +177,7 @@
       b.type='button';b.textContent=name;b.onclick=()=>showView(i);return b;
     }));
     showView(0);
+    showPreview(0);
     panel.hidden=false;
   }
   picker.forEach((a,i)=>a.addEventListener('click',event=>{
@@ -223,12 +225,36 @@
     };
     preload.src=src;
   }
-  $('#open-gallery').onclick=()=>{
+  function showPreview(i){
+  const r=reports[project],n=r.files.length;
+  previewIndex=(i+n)%n;
+  const title=r.pages[previewIndex],image=$('#feature');
+  $('#feature-title').textContent=title;
+  $('#feature-description').textContent=notes[project][previewIndex];
+  $('#feature-index').textContent=(previewIndex+1)+' / '+n;
+  $('#thumbs').replaceChildren(...r.pages.map((name,j)=>{
+    const b=document.createElement('button');
+    b.setAttribute('aria-label','Preview '+name);b.title=name;
+    b.setAttribute('aria-pressed',String(j===previewIndex));
+    b.onclick=()=>{showPreview(j);$('#thumbs').children[j].focus({preventScroll:true})};
+    return b;
+  }));
+  image.hidden=false;$('#no-feature').hidden=true;
+  image.onerror=()=>{image.hidden=true;$('#no-feature').hidden=false};
+  image.alt=r.title+' · '+title+' · Power BI screenshot with synthetic data';
+  image.src=r.folder+r.files[previewIndex]+'.png';
+  $('#preview').setAttribute('aria-label','Expand '+title+' report preview');
+}
+  $('#feature-back').onclick=()=>showPreview(previewIndex-1);
+  $('#feature-next').onclick=()=>showPreview(previewIndex+1);
+  $('#preview').onclick=()=>openGallery(previewIndex);
+  $('#open-gallery').onclick=()=>openGallery(0);
+  function openGallery(first){
     const r=reports[project];
     $('#gallery-name').textContent=r.title+' · Power BI screenshots · Synthetic data';
     $('#page-select').replaceChildren(...r.pages.map((name,i)=>new Option(`${i+1} / ${r.pages.length}  ·  ${name}`,i)));
     dialog.showModal();
-    showPage(0);
+    showPage(first);
   };
   $('#page-select').onchange=e=>showPage(Number(e.target.value));
   $('#prev').onclick=()=>showPage(page-1);
