@@ -85,6 +85,7 @@
     clearTimeout(running);
     active=item;
     render[item.id]();
+    placeLab();
     if(move){
       const destination=mobile.matches?item:document.querySelector('.tech');
       destination.scrollIntoView({block:'start'});
@@ -93,27 +94,30 @@
   }
   function placeLab(){
     const lab=document.querySelector('.lab');
-    if(mobile.matches)active.append(lab);
-    else document.querySelector('.tech').prepend(lab);
+    const dest=mobile.matches?active:document.querySelector('.tech');
+    if(lab.parentElement!==dest){
+      if(mobile.matches)dest.append(lab);
+      else dest.prepend(lab);
+    }
   }
   modules.forEach(item=>{
     item.querySelector('summary').onclick=event=>{
       event.preventDefault();
       if(item!==active)selectModule(item,mobile.matches);
-      placeLab();
     };
-    item.addEventListener('toggle',()=>{if(item.open&&active===item)placeLab()});
   });
   function go(){
     const item=modules.find(item=>location.hash==='#'+item.id);
-    if(item){selectModule(item,true);placeLab()}
+    if(item)selectModule(item,true);
   }
   document.querySelectorAll('.port').forEach(a=>a.addEventListener('click',e=>{
     if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
-    if(a.hash===location.hash&&a.hash!=='#projects'){e.preventDefault();go()}
+    if(a.hash==='#projects')return;
+    e.preventDefault();
+    if(a.hash!==location.hash)history.pushState(null,'',a.hash);
+    go();
   }));
   selectModule($('ingest'));
-  placeLab();
   go();
   mobile.addEventListener('change',placeLab);
   window.addEventListener('hashchange',go);

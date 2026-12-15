@@ -13,14 +13,14 @@
     <linearGradient id="side"><stop stop-color="#3861ff"/><stop offset=".49" stop-color="#1934a5"/><stop offset=".51" stop-color="#0a257e"/><stop offset="1" stop-color="#2a55da"/></linearGradient>
     <radialGradient id="aura"><stop stop-color="#2c89ff" stop-opacity=".75"/><stop offset="1" stop-color="#2b59ff" stop-opacity="0"/></radialGradient>
   </defs>`;
-  function light(path,tone,delay,duration){
-    const travel=`<animateMotion path="${path}" dur="${duration}s" begin="${delay}s" repeatCount="indefinite" calcMode="paced"/>`;
+  function light(path,tone,delay,duration,reverse=false){
+    const travel=`<animateMotion path="${path}" dur="${duration}s" begin="${delay}s" repeatCount="indefinite" ${reverse?'keyPoints="1;0" keyTimes="0;1" calcMode="linear"':'calcMode="paced"'}/>`;
     return `<g>${travel}<circle r="9" fill="${tone}" opacity=".10"/><circle r="5" fill="${tone}" opacity=".38"/><circle r="2.4" fill="#fff"/></g>`;
   }
   function draw(){
     const size=svg.getBoundingClientRect();
     if(!size.width||!size.height)return;
-    const w=198*size.width/size.height,c=w/2,scale=Math.min(1.08,w/475),offset=scale*67;
+    const w=198*size.width/size.height,c=w/2,scale=Math.min(1.08,w/370),offset=scale*67;
     svg.setAttribute('viewBox',`0 0 ${w} 198`);
     let out=glow+`<ellipse cx="${c}" cy="99" rx="${Math.min(c,221)}" ry="99" fill="url(#aura)"/>`;
     // Each branch connects an actual technology or business outcome to the center.
@@ -39,7 +39,7 @@
       <path d="${path}" stroke="#fff" stroke-width="1.5" stroke-dasharray="26 250" class="dash ${right?'reverse':''}" opacity=".8"/>
       <circle cx="${start+d*3.5}" cy="${y}" r="3.2" fill="#0b1430" stroke-width="1.8"/>
       </g>`;
-      if(right&&!line)out+=light(path,hue,-.5,2.8);
+      if(right&&!line)out+=light(path,hue,-.5,2.8,true);
       else out+=light(signal,hue,[-.6,-1.6,-2.3,-1,0,-.2][i],2.85);
       if(line&&w>510)out+=`<g fill="${hue}" opacity=".8"><circle r="2" cx="${x(.66)}" cy="${99+line*68}"/><circle r="1.3" cx="${x(.87)}" cy="${99+line*50}"/><path d="M${x(.88)-3} ${99+line*73}h6m-3 -3v6" stroke="${hue}"/></g>`;
     }
