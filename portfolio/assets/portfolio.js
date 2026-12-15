@@ -36,10 +36,42 @@
   let project=0,view=0,page=0,request=0;
   const panel=$('#panel'),chart=$('#chart'),filters=$('#filters'),dialog=$('#gallery');
   const picker=$$('.project-picker a');
-  const renderBars=(title,items,max,format,note,active=-1)=>{
+  function linkChart(){
+    const control=$('#focus');
+    $$('#chart [data-row]').forEach(button=>{
+      button.onclick=()=>{
+        const row=button.dataset.row;
+        const wasFocused=button===document.activeElement;
+        control.value=control.value===row?'0':row;
+        control.onchange({target:control});
+        if(wasFocused)chart.querySelector(`[data-row="${row}"]`).focus({preventScroll:true});
+      };
+    });
+  }
+  function renderBars(title,items,max,format,note,active=-1){
+    const interactive=project===0;
+    const tag=interactive?'button':'div';
     chart.innerHTML=`<h4>${title}</h4>${items.map(([name,value],i)=>
-      `<div class="bar-row${active!==-1&&i!==active?' muted':''}"><span>${name}</span><span class="track" aria-hidden="true"><b style="--size:${value/max*100}%"></b></span><strong>${format(value)}</strong></div>`).join('')}<p class="chart-note">${note}</p>`;
-  };
+      `<${tag} class="bar-row${active!==-1&&i!==active?' muted':''}" ${interactive?`data-row="${i+1}" aria-pressed="${active===i}"`:''}>
+      <span>${name}</span><span class="track" aria-hidden="true"><b style="--size:${value/max*100}%"></b></span><strong>${format(value)}</strong></${tag}>`).join('')}<p class="chart-note">${note}</p>`;
+    if(interactive)linkChart();
+  }
+  function trend(selected){
+      const years=periods.slice(1);
+      const x=j=>60+j*155,y=p=>155-(p-50)*3;
+      const points=k=>years.map((row,j)=>`${x(j)},${y(row[k])}`).join(' ');
+      const series=(k,color,offset)=>`<polyline points="${points(k)}" fill="none" stroke="${color}" stroke-width="3" stroke-linejoin="round" pathLength="1"/>
+        ${years.map((row,j)=>`<circle cx="${x(j)}" cy="${y(row[k])}" r="5" fill="${color}" stroke="white" stroke-width="1.5"/>
+          <text x="${x(j)}" y="${y(row[k])+offset}" text-anchor="middle" fill="${color}">${row[k].toFixed(1)}%</text>`).join('')}`;
+      return `<div class="trend" role="group" aria-label="Compare lead conversion by year">
+        <svg viewBox="0 0 430 180" aria-hidden="true">
+          ${[50,60,70,80,90].map(p=>`<path d="M10 ${y(p)}H420" stroke="#dbe5ed" stroke-dasharray="4 4"/>`).join('')}
+          ${selected?`<rect x="${x(selected-1)-42}" width="84" height="178" rx="8" fill="#3462c4" opacity=".065"/>`:''}
+          ${series(1,'#00766c',-12)}${series(2,'#345eb7',22)}
+        </svg>
+        ${years.map(([year,phone,form],j)=>`<button aria-label="${year}, phone ${phone}%, online ${form}%" aria-pressed="${selected===j+1}" data-row="${j+1}"><span>${j===2?'Jan–Apr 2026':year}</span></button>`).join('')}
+      </div>`;
+    }
   function choice(label,options,update){
     filters.innerHTML=`<label for="focus">${label}</label><select id="focus">${options.map((name,i)=>`<option value="${i}">${name}</option>`).join('')}</select>`;
     $('#focus').onchange=event=>update(Number(event.target.value));
@@ -86,7 +118,7 @@
         describe('Where do MRI orders go?',s?`${s.name} handles ${s.mri.toFixed(1)}% of orders in-house. ${i===3?'This location has no scanner. All 5,995 orders were referred out.':'The remaining '+(100-s.mri).toFixed(1)+'% go to outside providers.'}`:
           'Across all clinics, 65.7% of MRI orders stay in-house. That average hides a capacity difference. Ardmore refers every order out.');
         renderBars('Share of MRI orders handled in-house',sites.map(s=>[s.name,s.mri]),100,n=>n.toFixed(1)+'%',
-          '<strong>5,995 orders</strong> went outside the network from Ardmore. I’d compare referral costs and travel times before recommending new equipment.',i-1);
+          '<strong>5,995 orders</strong> were referred out from Ardmore. I’d compare referral costs and travel times before recommending new equipment.',i-1);
       });
     }
   }
@@ -94,10 +126,13 @@
     if(view===0){
       choice('Reporting period',periods.map(p=>p[0]),i=>{
         const [period,manual,web]=periods[i],gap=(manual-web).toFixed(1);
-        describe('Which leads become jobs?',`Phone and manual requests converted ${gap} percentage points more often than web requests. I’d compare response times and missing form details before attributing a cause.`);
-        renderBars('Lead conversion · '+period,[['Phone / manual',manual],['Online form',web]],100,n=>n.toFixed(1)+'%',
-          i?'<strong>Compare like periods.</strong> The sample ends in April 2026. Earlier years include all twelve months.':
-          '<strong>2,436 of 3,200 leads converted.</strong> Phone / manual accounted for 1,808 of 2,230 and web for 628 of 970. The gap uses unrounded rates.');
+        describe('Which leads become jobs?',`The conversion rate for phone and manual requests was ${gap} percentage points higher than for web requests. I’d compare response times and missing form details to investigate the gap.`);
+        chart.innerHTML=`<h4>Lead conversion · ${period}</h4>
+          <div class="legend"><span style="--color:#00766c">Phone / manual <b>${manual.toFixed(1)}%</b></span><span style="--color:#345eb7">Online <b>${web.toFixed(1)}%</b></span></div>
+          ${trend(i)}
+          <p class="chart-note">${i?'The sample ends in April 2026. The other periods include all twelve months.':
+            '<strong>2,436 of 3,200 leads converted.</strong> The gap uses unrounded rates. Select a year to compare channels.'}</p>`;
+        linkChart();
       });
     }else if(view===1){
       describe('How concentrated is revenue?','TV mounting and lighting account for 53% of revenue. I’d look at capacity and margins in those two categories before adding services.');
@@ -111,7 +146,7 @@
       slider('Assumed conversion',0,100,1,25,'%',rate=>{
         const count=Math.round(346*rate/100);
         $('.chart .big').textContent=money(count*251.05);
-        $('.chart .sub').textContent=digits(count)+' jobs rounded to whole bookings × $251.05';
+        $('.chart .sub').textContent=digits(count)+' completed '+(count===1?'job':'jobs')+' × $251.05 (whole jobs only)';
         $('.chart .stack span').style.setProperty('--size',rate+'%');
       });
     }
